@@ -13,6 +13,9 @@ links:
   - title: LinkedIn
     url: https://www.linkedin.com/in/gabriele-maggi/
     icon: fa-brands fa-linkedin
+  - title: GitHub
+    url: https://github.com/gabrielemaggi
+    icon: fa-brands fa-github
 bio: >-
   Gabriele Maggi is a M.Sc. student in Computer Science at the University of Milano-Bicocca, where he previously received his bachelor's degree in Computer Science in 2024. His current research activity involves color matching.
 ---
