@@ -16,3 +16,4 @@ output/playwright/
 test-results/
 /vendor/
 _config.pages.yml
+__pycache__/

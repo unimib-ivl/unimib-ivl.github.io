@@ -19,6 +19,20 @@ Website of the Imaging and Vision Laboratory, University of Milano-Bicocca. Buil
 Large dataset files are not in this repository: they are shared from Google Drive, and their old addresses redirect there
 (`_data/redirects.yml`).
 
+## Adding a paper with the form
+
+Lab members can add a publication without editing files: on GitHub, **Issues → New issue → Add a paper**
+(direct link: `https://github.com/<owner>/<repo>/issues/new?template=add-paper.yml`). The form asks for the BibTeX,
+the research topics, the projects, the links (DOI, project page, code, dataset, arXiv, video) and an optional thumbnail.
+
+A bot (`.github/workflows/add-paper.yml`, running `bin/content/add_paper.py`) checks the submission and replies on the
+issue. Submissions from owners, members of the GitHub organization and collaborators are committed to `main` and
+published at once. Anyone else's wait until a maintainer adds the label **approved**. If the bot finds problems, it lists
+them, and editing the issue checks it again.
+
+The form's choices (topics, projects) are generated from `_data/research_areas.yml`, `_projects/` and `_activities/` by
+`bin/content/build_forms.py`; `.github/workflows/sync-forms.yml` reruns it when those files change.
+
 ## Preview on your computer
 
 Requires Docker.
