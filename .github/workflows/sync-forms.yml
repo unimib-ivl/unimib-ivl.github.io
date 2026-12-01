@@ -1,5 +1,5 @@
 # Regenerates the issue forms (.github/ISSUE_TEMPLATE/) when the choices they offer change: research topics
-# (_data/research_areas.yml), funded projects (_projects/) and research project pages (_activities/).
+# (_data/research_areas.yml), funded projects (_projects/), research project pages (_activities/) and members (_people/).
 name: Update the forms
 
 on:
@@ -9,6 +9,7 @@ on:
       - _data/research_areas.yml
       - _projects/**
       - _activities/**
+      - _people/**
       - bin/content/**
   workflow_dispatch:
 

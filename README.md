@@ -19,19 +19,26 @@ Website of the Imaging and Vision Laboratory, University of Milano-Bicocca. Buil
 Large dataset files are not in this repository: they are shared from Google Drive, and their old addresses redirect there
 (`_data/redirects.yml`).
 
-## Adding a paper with the form
+## Editing content with forms
 
-Lab members can add a publication without editing files: on GitHub, **Issues → New issue → Add a paper**
-(direct link: `https://github.com/<owner>/<repo>/issues/new?template=add-paper.yml`). The form asks for the BibTeX,
-the research topics, the projects, the links (DOI, project page, code, dataset, arXiv, video) and an optional thumbnail.
+Lab members can change the site without editing files: on GitHub, **Issues → New issue**, then one of the forms
+(direct link: `https://github.com/<owner>/<repo>/issues/new?template=<form>.yml`):
 
-A bot (`.github/workflows/add-paper.yml`, running `bin/content/add_paper.py`) checks the submission and replies on the
-issue. Submissions from owners, members of the GitHub organization and collaborators are committed to `main` and
+| Form                             | File                | What it does                                                                    |
+| -------------------------------- | ------------------- | ------------------------------------------------------------------------------- |
+| Add a paper                      | `add-paper.yml`     | BibTeX, research topics, projects, links (DOI, code, dataset, ...), thumbnail   |
+| Add a member                     | `add-member.yml`    | new Team page profile: position, contacts, photo, bio, links, teaching          |
+| Edit a member                    | `edit-member.yml`   | changes only the fields filled in; `-` removes a field                          |
+| Move a member to Former members  | `former-member.yml` | removes the profile, adds the person to Former members, redirects the old page  |
+
+A bot (`.github/workflows/content-forms.yml`, running `bin/content/process_issue.py`) checks the submission and replies
+on the issue. Submissions from owners, members of the GitHub organization and collaborators are committed to `main` and
 published at once. Anyone else's wait until a maintainer adds the label **approved**. If the bot finds problems, it lists
 them, and editing the issue checks it again.
 
-The form's choices (topics, projects) are generated from `_data/research_areas.yml`, `_projects/` and `_activities/` by
-`bin/content/build_forms.py`; `.github/workflows/sync-forms.yml` reruns it when those files change.
+The forms' choices (topics, projects, members) are generated from `_data/research_areas.yml`, `_projects/`,
+`_activities/` and `_people/` by `bin/content/build_forms.py`; the bot regenerates them with its own changes, and
+`.github/workflows/sync-forms.yml` after other pushes that change those files.
 
 ## Preview on your computer
 

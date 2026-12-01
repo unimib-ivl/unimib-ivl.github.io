@@ -1,4 +1,5 @@
-# Python packages for bin/content/ (installed by .github/workflows/add-paper.yml and sync-forms.yml)
+# Python packages for bin/content/ (installed by .github/workflows/content-forms.yml and sync-forms.yml)
 bibtexparser==1.4.3
 Pillow==13.0.0
 PyYAML==6.0.4
+ruamel.yaml==0.19.1

@@ -1,52 +1,25 @@
 #!/usr/bin/env python3
-"""Process an "Add a paper" issue (.github/ISSUE_TEMPLATE/add-paper.yml); run by .github/workflows/add-paper.yml.
+"""The "Add a paper" form (.github/ISSUE_TEMPLATE/add-paper.yml): handler used by process_issue.py (see common.py).
 
-Reads the issue from the GitHub event, checks the submission and turns it into an entry of _bibliography/papers.bib
-(plus a WebP thumbnail in assets/img/publication_preview/). The bot then replies on the issue:
-  - problems found                  -> comment listing them, label "needs-changes"; editing the issue checks it again
-  - submitted by a lab member       -> commit to main, start the "Deploy site" workflow, comment, close the issue
-    (author is owner / member of the organization / collaborator), or approved by a maintainer (label "approved")
-  - anyone else                     -> comment with the generated entry, waiting for a maintainer to add "approved"
-
-The issue text is untrusted: it is only read from the event file, values are checked before they are written, and
-images are downloaded only from GitHub's attachment addresses.
-
-Local test (no GitHub calls, no git):
-    python3 bin/content/add_paper.py --event event.json --dry-run   # print the reply and the entry
-    python3 bin/content/add_paper.py --event event.json --write     # also write papers.bib and the thumbnail
+Turns the submission into an entry of _bibliography/papers.bib, in the file's style and year order, plus an optional
+WebP thumbnail in assets/img/publication_preview/. Refuses duplicates (same DOI or title) and preprints (unless the
+paper will stay one).
 """
-import argparse
 import io
-import json
-import os
 import re
-import subprocess
 import sys
 import unicodedata
-import urllib.error
-import urllib.request
 from pathlib import Path
 
 import bibtexparser
 from bibtexparser.bparser import BibTexParser
-from PIL import Image, ImageOps
+from PIL import Image
 
-from site_options import (BIB, PAPER_FIELDS, PAPER_LABEL, PREPRINT_OPTION, PREVIEW_DIR, ROOT, project_options,
-                          topic_options)
+from common import URL_RE, Change, attachment, checked, download, has_transparency, issue_sections, open_image, unfence
+from site_options import BIB, PAPER_FIELDS, PAPER_LABEL, PREPRINT_OPTION, PREVIEW_DIR, project_options, topic_options
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from add_venue_abbr import CONFERENCES, JOURNALS, abbreviate  # noqa: E402
-
-APPROVED_LABEL = "approved"
-NEEDS_CHANGES_LABEL = "needs-changes"
-LABELS = {
-    PAPER_LABEL: ("1d76db", "Submitted with the Add a paper form"),
-    APPROVED_LABEL: ("0e8a16", "Approved by a maintainer: the bot publishes the submission"),
-    NEEDS_CHANGES_LABEL: ("d93f0b", "The bot found problems in the submission"),
-}
-TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
-MARKER = "<!-- ivl-bot:add-paper -->"
-BOT_NAME, BOT_EMAIL = "github-actions[bot]", "41898282+github-actions[bot]@users.noreply.github.com"
 
 # Fields of pasted BibTeX that are not kept: export noise, and the site's own fields (set from the form).
 DROPPED_FIELDS = {
@@ -71,27 +44,12 @@ FIELD_ORDER = ["title", "author", "journal", "booktitle", "editor", "volume", "n
                "publisher", "organization", "institution", "school", "address", "series", "edition", "chapter",
                "howpublished", "type", "isbn", "issn", "doi", "url", "note", "arxiv"]
 KEY_STOPWORDS = {"a", "an", "the", "on", "of", "in", "for", "to", "and", "at", "by", "with", "from"}
-URL_RE = re.compile(r"^https?://[^\s{}\"<>\\]+$")
 DOI_RE = re.compile(r"^10\.\d{4,9}/[^\s{}\"<>\\]+$")
 ARXIV_ID_RE = re.compile(r"^(\d{4}\.\d{4,5}|[a-z-]+(\.[A-Z]{2})?/\d{7})(v\d+)?$")
-ATTACHMENT_RE = re.compile(
-    r"https://(?:github\.com/user-attachments/assets/[A-Za-z0-9-]+|user-images\.githubusercontent\.com/[\w./-]+)"
-)
-MAX_IMAGE_BYTES = 20 * 1024 * 1024
 THUMB_BOX = (600, 600)  # thumbnails are shown about 200 px wide and cannot be enlarged
 
 
 # ---------------------------------------------------------------------------------------------- reading the issue
-
-def issue_sections(body):
-    """Issue form body -> {field label: answer}; "_No response_" is an empty answer."""
-    parts = re.split(r"^### (.+?)[ \t]*$", (body or "").replace("\r\n", "\n"), flags=re.M)
-    sections = {}
-    for label, value in zip(parts[1::2], parts[2::2]):
-        value = value.strip()
-        sections[label.strip()] = "" if value == "_No response_" else value
-    return sections
-
 
 def answer(sections, key):
     return sections.get(PAPER_FIELDS[key], "").strip()
@@ -142,9 +100,7 @@ def read_form(body):
     errors, warnings = [], []
     form = {}
 
-    raw = answer(sections, "bibtex")
-    fenced = re.search(r"```[^\n]*\n(.*?)\n?```", raw, re.S)
-    raw = (fenced.group(1) if fenced else raw).strip()
+    raw = unfence(answer(sections, "bibtex"))
     entry = None
     if not raw:
         errors.append("The **BibTeX entry** is empty: paste the BibTeX of the paper.")
@@ -254,49 +210,22 @@ def read_form(body):
         abbr = ""
     form["abbr"] = abbr
 
-    form["stays_preprint"] = bool(re.search(r"- \[[xX]\] " + re.escape(PREPRINT_OPTION), answer(sections, "preprint")))
+    form["stays_preprint"] = checked(answer(sections, "preprint"), PREPRINT_OPTION)
 
-    thumb_text = answer(sections, "thumbnail")
-    urls = ATTACHMENT_RE.findall(thumb_text)
     form["thumbnail"] = None
-    if thumb_text and not urls:
-        errors.append("**Thumbnail**: no image found. Drag the image file into the Thumbnail box (do not paste a link).")
-    elif len(urls) > 1:
-        errors.append("**Thumbnail**: more than one image. Keep only one.")
-    elif urls:
+    url = attachment(answer(sections, "thumbnail"), "Thumbnail", errors)
+    if url:
         try:
-            form["thumbnail"] = make_thumbnail(download(urls[0]))
+            form["thumbnail"] = make_thumbnail(download(url))
         except ValueError as exc:
             errors.append(f"**Thumbnail**: {exc}")
     return form, errors, warnings
 
 
-def download(url):
-    request = urllib.request.Request(url, headers={"User-Agent": "ivl-website-bot"})
-    try:
-        with urllib.request.urlopen(request, timeout=60) as response:
-            data = response.read(MAX_IMAGE_BYTES + 1)
-    except (urllib.error.URLError, TimeoutError) as exc:
-        raise ValueError(f"the image could not be downloaded ({exc}).") from exc
-    if len(data) > MAX_IMAGE_BYTES:
-        raise ValueError("the image is larger than 20 MB.")
-    return data
-
-
 def make_thumbnail(data):
     """Image bytes -> (WebP bytes, width, height): at most 600x600 px, metadata stripped."""
-    Image.MAX_IMAGE_PIXELS = 60_000_000
-    try:
-        image = Image.open(io.BytesIO(data))
-        if image.format not in ("PNG", "JPEG", "WEBP", "GIF"):
-            raise ValueError(f"{image.format} images are not accepted: use PNG, JPEG, WebP or GIF.")
-        image.seek(0)
-        image.load()
-    except (OSError, Image.DecompressionBombError, SyntaxError) as exc:
-        raise ValueError(f"the file is not an image that can be read ({exc}).") from exc
-    image = ImageOps.exif_transpose(image)
-    transparent = image.mode in ("RGBA", "LA", "PA") or (image.mode == "P" and "transparency" in image.info)
-    image = image.convert("RGBA" if transparent else "RGB")
+    image = open_image(data)
+    image = image.convert("RGBA" if has_transparency(image) else "RGB")
     image.thumbnail(THUMB_BOX, Image.Resampling.LANCZOS)
     out = io.BytesIO()
     image.save(out, "WEBP", quality=85, method=6)
@@ -412,191 +341,28 @@ def insert_entry(bib_text, entry, year):
     return bib_text.rstrip("\n") + "\n\n" + entry
 
 
-# --------------------------------------------------------------------------------------------------- GitHub side
-
-class GitHub:
-    def __init__(self, repo, token, api="https://api.github.com"):
-        self.repo, self.token, self.api = repo, token, api.rstrip("/")
-
-    def call(self, method, path, data=None, ok=(200, 201, 204)):
-        url = path if path.startswith("http") else f"{self.api}/repos/{self.repo}/{path}"
-        request = urllib.request.Request(url, method=method, data=None if data is None else json.dumps(data).encode())
-        request.add_header("Authorization", f"Bearer {self.token}")
-        request.add_header("Accept", "application/vnd.github+json")
-        request.add_header("X-GitHub-Api-Version", "2022-11-28")
-        try:
-            with urllib.request.urlopen(request, timeout=60) as response:
-                text = response.read().decode()
-                return json.loads(text) if text else None
-        except urllib.error.HTTPError as exc:
-            if exc.code in ok:
-                return None
-            raise RuntimeError(f"{method} {path}: HTTP {exc.code} {exc.read().decode()[:300]}") from exc
-
-    def try_call(self, *args, **kwargs):
-        try:
-            return self.call(*args, **kwargs)
-        except RuntimeError as exc:
-            print("warning:", exc, file=sys.stderr)
-            return None
-
-    def ensure_labels(self):
-        for name, (color, description) in LABELS.items():
-            self.try_call("POST", "labels", {"name": name, "color": color, "description": description}, ok=(422,))
-
-    def upsert_comment(self, number, text):
-        body = f"{MARKER}\n{text}"
-        for comment in self.call("GET", f"issues/{number}/comments?per_page=100") or []:
-            if MARKER in (comment.get("body") or "") and comment["user"]["type"] == "Bot":
-                self.call("PATCH", f"issues/comments/{comment['id']}", {"body": body})
-                return
-        self.call("POST", f"issues/{number}/comments", {"body": body})
-
-    def site_url(self):
-        pages = self.try_call("GET", "pages")
-        return (pages or {}).get("html_url", "").rstrip("/")
-
-
-def git(*args, check=True):
-    result = subprocess.run(["git", *args], cwd=ROOT, text=True, capture_output=True)
-    if check and result.returncode:
-        raise RuntimeError(f"git {' '.join(args)} failed: {result.stderr.strip()}")
-    return result
-
-
-def write_files(form, new_bib, key):
-    BIB.write_text(new_bib, encoding="utf-8")
-    paths = [BIB]
-    if form["thumbnail"]:
-        path = PREVIEW_DIR / f"{key}.webp"
-        path.write_bytes(form["thumbnail"][0])
-        paths.append(path)
-    return paths
-
-
-def publish(form, issue):
-    """Commit the new entry to main (retrying on top of newer commits). -> (key, entry, commit sha)."""
-    title = plain(form["fields"]["title"])
-    user = issue["user"]
-    message = f"Add paper: {title} (#{issue['number']})\n\nSubmitted with the Add a paper form: {issue['html_url']}\n"
-    if user.get("type") != "Bot":
-        message += f"\nCo-authored-by: {user['login']} <{user['id']}+{user['login']}@users.noreply.github.com>\n"
-    git("config", "user.name", BOT_NAME)
-    git("config", "user.email", BOT_EMAIL)
-    for _attempt in range(3):
-        git("fetch", "origin", "main")
-        git("reset", "--hard", "origin/main")
-        new_bib, key, entry, errors, _warnings = build_entry(form, BIB.read_text(encoding="utf-8"))
-        if errors:
-            raise ValueError("\n".join(errors))
-        paths = write_files(form, new_bib, key)
-        git("add", *[str(p.relative_to(ROOT)) for p in paths])
-        subprocess.run(["git", "commit", "-q", "-F", "-"], cwd=ROOT, input=message, text=True, check=True)
-        if git("push", "origin", "HEAD:main", check=False).returncode == 0:
-            return key, entry, git("rev-parse", "HEAD").stdout.strip()
-    raise RuntimeError("could not push to main (it kept changing); run the workflow again")
-
-
-def bullet_list(items):
-    return "\n".join(f"- {item}" for item in items)
-
-
-def entry_block(entry, form):
+def entry_block(entry, thumbnail):
     text = f"<details><summary>Entry for <code>_bibliography/papers.bib</code></summary>\n\n```bibtex\n{entry}```\n"
-    if form["thumbnail"]:
-        _data, width, height = form["thumbnail"]
+    if thumbnail:
+        _data, width, height = thumbnail
         text += f"\nThumbnail: converted to WebP, {width}×{height} px.\n"
     return text + "</details>"
 
 
-def main():
-    args = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    args.add_argument("--event", default=os.environ.get("GITHUB_EVENT_PATH"), help="GitHub event JSON file")
-    args.add_argument("--dry-run", action="store_true", help="no GitHub calls, no git, no files written")
-    args.add_argument("--write", action="store_true", help="like --dry-run, but write papers.bib and the thumbnail")
-    opts = args.parse_args()
-    local = opts.dry_run or opts.write
-    event = json.loads(Path(opts.event).read_text(encoding="utf-8"))
-    action, issue, sender = event["action"], event["issue"], event["sender"]["login"]
+class PaperForm:
+    name, label, key_field = "Add a paper", PAPER_LABEL, PAPER_FIELDS["bibtex"]
 
-    if action == "labeled" and event.get("label", {}).get("name") != APPROVED_LABEL:
-        print("Label other than 'approved': nothing to do.")
-        return
-    gh = None
-    if not local:
-        gh = GitHub(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"], os.environ.get("GITHUB_API_URL", ""))
-        gh.ensure_labels()
-        issue = gh.call("GET", f"issues/{issue['number']}")  # current state: an earlier run may have closed it
-    if issue["state"] != "open":
-        print("Issue closed: nothing to do.")
-        return
-    number = issue["number"]
-    labels = {label["name"] for label in issue.get("labels", [])}
-    trusted = issue.get("author_association") in TRUSTED
-    approved = APPROVED_LABEL in labels
-    notes = []
-    if action == "edited" and approved and not trusted and sender == issue["user"]["login"]:
-        approved = False
-        notes.append("The submission was edited after it was approved, so a maintainer must approve it again.")
-        if gh:
-            gh.try_call("DELETE", f"issues/{number}/labels/{APPROVED_LABEL}", ok=(404,))
-    if gh and PAPER_LABEL not in labels:
-        gh.try_call("POST", f"issues/{number}/labels", {"labels": [PAPER_LABEL]})
+    def prepare(self, body):
+        return read_form(body)
 
-    form, errors, warnings = read_form(issue.get("body"))
-    new_bib = key = entry = None
-    if not errors:
-        new_bib, key, entry, more_errors, more_warnings = build_entry(form, BIB.read_text(encoding="utf-8"))
-        errors += more_errors
-        warnings += more_warnings
-
-    def reply(text):
-        if gh:
-            gh.upsert_comment(number, text)
-        else:
-            print(text)
-
-    if errors:
-        reply("### Some things need fixing\n\n" + bullet_list(errors)
-              + "\n\nEdit this issue (**···** → **Edit** on the first message) to fix them: it is checked again "
-              "automatically." + ("\n\nAlso:\n" + bullet_list(warnings) if warnings else ""))
-        if gh:
-            gh.try_call("POST", f"issues/{number}/labels", {"labels": [NEEDS_CHANGES_LABEL]})
-        return
-    if gh:
-        gh.try_call("DELETE", f"issues/{number}/labels/{NEEDS_CHANGES_LABEL}", ok=(404,))
-        title = "Add paper: " + plain(form["fields"]["title"])
-        if issue["title"] != title:
-            gh.try_call("PATCH", f"issues/{number}", {"title": title[:250]})
-    notes += warnings
-
-    if not (trusted or approved):
-        reply("### Checked, waiting for approval\n\nThe submission is fine. Since it does not come from a lab member, "
-              f"a maintainer must approve it by adding the label **{APPROVED_LABEL}**; the bot then publishes it."
-              + ("\n\n" + bullet_list(notes) if notes else "") + "\n\n" + entry_block(entry, form))
-        return
-
-    if local:
-        if opts.write:
-            for path in write_files(form, new_bib, key):
-                print("wrote", path.relative_to(ROOT), file=sys.stderr)
-        reply("### Published (local test: nothing committed)" + ("\n\n" + bullet_list(notes) if notes else "")
-              + "\n\n" + entry_block(entry, form))
-        return
-
-    try:
-        key, entry, sha = publish(form, issue)
-    except (ValueError, RuntimeError) as exc:
-        reply(f"### Could not publish\n\n{exc}\n\nA maintainer can run the check again by editing the issue.")
-        raise
-    gh.call("POST", "actions/workflows/deploy.yml/dispatches", {"ref": "main"})
-    site = gh.site_url()
-    where = f"[Publications page]({site}/publications/#{key})" if site else "Publications page"
-    reply(f"### Published\n\nThe paper was added (commit {sha[:7]}) and will be on the {where} in about five minutes."
-          + ("\n\n" + bullet_list(notes) if notes else "") + "\n\n" + entry_block(entry, form)
-          + "\n\nTo change it later, ask a maintainer.")
-    gh.call("PATCH", f"issues/{number}", {"state": "closed", "state_reason": "completed"})
-
-
-if __name__ == "__main__":
-    main()
+    def build(self, form):
+        new_bib, key, entry, errors, warnings = build_entry(form, BIB.read_text(encoding="utf-8"))
+        change = Change(title="Add paper: " + plain(form["fields"]["title"]), errors=errors, warnings=warnings)
+        if errors:
+            return change
+        change.files[BIB] = new_bib
+        if form["thumbnail"]:
+            change.files[PREVIEW_DIR / f"{key}.webp"] = form["thumbnail"][0]
+        change.summary = entry_block(entry, form["thumbnail"])
+        change.url_path = f"/publications/#{key}"
+        return change

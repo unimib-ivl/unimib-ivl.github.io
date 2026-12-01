@@ -1,0 +1,46 @@
+# Processes the issues opened with the content forms (.github/ISSUE_TEMPLATE/): Add a paper, Add a member,
+# Edit a member, Move a member to Former members. bin/content/process_issue.py checks the submission, replies on the
+# issue and, for lab members (or after a maintainer adds the label "approved"), commits the change to main and starts
+# the "Deploy site" workflow. Repository settings: none needed beyond the default GITHUB_TOKEN (permissions below).
+name: Content forms
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+
+permissions:
+  contents: write # commit the change to main
+  issues: write # comment, label, close
+  actions: write # start the "Deploy site" workflow (pushes made by this workflow do not trigger it)
+  pages: read # site address for the reply
+
+concurrency:
+  group: content-main # one content change at a time
+  cancel-in-progress: false
+
+jobs:
+  process:
+    # A form issue: by its label, or by a field only that form has (if the label did not exist yet).
+    # The issue text is never put in a shell command: process_issue.py reads it from the event file.
+    if: >-
+      contains(github.event.issue.labels.*.name, 'add-paper') ||
+      contains(github.event.issue.labels.*.name, 'add-member') ||
+      contains(github.event.issue.labels.*.name, 'edit-member') ||
+      contains(github.event.issue.labels.*.name, 'former-member') ||
+      contains(github.event.issue.body, '### BibTeX entry') ||
+      contains(github.event.issue.body, '### Full name') ||
+      contains(github.event.issue.body, '### Member to edit') ||
+      contains(github.event.issue.body, '### Member who left')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: bin/content/requirements.txt
+      - run: pip install -r bin/content/requirements.txt
+      - name: Check and publish the submission
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python bin/content/process_issue.py
