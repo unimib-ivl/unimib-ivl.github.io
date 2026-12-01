@@ -1,7 +1,8 @@
 # Processes the issues opened with the content forms (.github/ISSUE_TEMPLATE/): Add a paper, Add a member,
-# Edit a member, Move a member to Former members. bin/content/process_issue.py checks the submission, replies on the
-# issue and, for lab members (or after a maintainer adds the label "approved"), commits the change to main and starts
-# the "Deploy site" workflow. Repository settings: none needed beyond the default GITHUB_TOKEN (permissions below).
+# Edit a member, Move a member to Former members, Reorder the Team page. bin/content/process_issue.py checks the
+# submission, replies on the issue and, for lab members (or after a maintainer adds the label "approved"), commits the
+# change to main and starts the "Deploy site" workflow. Repository settings: none needed beyond the default GITHUB_TOKEN
+# (permissions below).
 name: Content forms
 
 on:
@@ -27,10 +28,12 @@ jobs:
       contains(github.event.issue.labels.*.name, 'add-member') ||
       contains(github.event.issue.labels.*.name, 'edit-member') ||
       contains(github.event.issue.labels.*.name, 'former-member') ||
+      contains(github.event.issue.labels.*.name, 'reorder-members') ||
       contains(github.event.issue.body, '### BibTeX entry') ||
       contains(github.event.issue.body, '### Full name') ||
       contains(github.event.issue.body, '### Member to edit') ||
-      contains(github.event.issue.body, '### Member who left')
+      contains(github.event.issue.body, '### Member who left') ||
+      contains(github.event.issue.body, '### Team page order')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

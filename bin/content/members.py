@@ -1,7 +1,11 @@
-"""The member forms (.github/ISSUE_TEMPLATE/{add,edit,former}-member.yml): handlers used by process_issue.py.
+"""The member forms (.github/ISSUE_TEMPLATE/{add,edit,former}-member.yml, reorder-members.yml): handlers used by
+process_issue.py.
 
-  AddMember     new _people/<slug>.md (+ photo); the Team page order is adjusted to the position
-  EditMember    changes only the fields that were filled in; "-" removes a field
+  AddMember       new _people/<slug>.md (+ photo), placed after the members of the same or higher position, or
+                  after the member chosen in "Show after"
+  EditMember      changes only the fields that were filled in; "-" removes a field; a new position or "Show after"
+                  moves the member on the Team page
+  ReorderMembers  sets the whole Team page order from a list of names
   FormerMember  removes _people/<slug>.md and the photo, adds the person on top of _data/past_members.yml and
                 redirects the old page address to /people/ (_data/redirects.yml)
 
@@ -17,7 +21,7 @@ from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.scalarstring import LiteralScalarString
 
 from common import URL_RE, Change, attachment, checked, download, has_transparency, issue_sections, open_image
-from site_options import (ADD_MEMBER_LABEL, CONFIRM_OPTION, EDIT_MEMBER_LABEL, FORMER_MEMBER_LABEL, LINK_TYPES, MEMBER_FIELDS,
+from site_options import (ADD_MEMBER_LABEL, CONFIRM_OPTION, EDIT_MEMBER_LABEL, REORDER_LABEL, TOP_OPTION, FORMER_MEMBER_LABEL, LINK_TYPES, MEMBER_FIELDS,
                           PAST_MEMBERS, PEOPLE_DIR, PHOTO_DIR, POSITIONS, REDIRECTS, ROOT, member_options,
                           split_front_matter)
 
@@ -143,15 +147,21 @@ def all_members():
     return sorted(members, key=lambda m: (m[2].get("order", 999), m[0]))
 
 
-def place(members, slug, position):
-    """New `order` values ({slug: order}) that put `slug` after the members of its rank or higher (those who came
-    first stay first). Others are shifted only if there is no free number."""
+def place(members, slug, position, after=None):
+    """New `order` values ({slug: order}) that put `slug` right after the member `after` (a slug, or TOP_OPTION for
+    the first place) or, with after=None, after the members of its position or higher (those who came first stay
+    first). Others are shifted only if there is no free number."""
     others = [m for m in members if m[0] != slug]
-    rank = position_rank(position)
     index = 0
-    for i, (_slug, _path, fm, _body) in enumerate(others):
-        if position_rank(fm.get("position")) <= rank:
-            index = i + 1
+    if after == TOP_OPTION:
+        index = 0
+    elif after:
+        index = next(i for i, m in enumerate(others) if m[0] == after) + 1
+    else:
+        rank = position_rank(position)
+        for i, (_slug, _path, fm, _body) in enumerate(others):
+            if position_rank(fm.get("position")) <= rank:
+                index = i + 1
     current = (others[index - 1][2].get("order", 0) if index else 0) + 1
     orders = {slug: current}
     for other_slug, _path, fm, _body in others[index:]:
@@ -205,6 +215,13 @@ class Answers:
         elif key == "phone" and not PHONE_RE.match(value):
             self.errors.append(f"**{label}**: `{value}` is not a phone number (digits, spaces and + only).")
         return value
+
+    def after(self):
+        """"Show after": None (automatic), TOP_OPTION, or the slug of a member."""
+        value = self.value("after")
+        if not value or value == TOP_OPTION:
+            return value or None
+        return member_slug(value, self.errors)
 
     def position(self):
         value = self.value("position")
@@ -320,7 +337,7 @@ class AddMember:
         position = a.position()
         if not position and not a.errors:
             a.errors.append("Choose the **Position**.")
-        state = {"name": name, "position": position, "photo": a.photo(), "bio": a.bio(), "links": a.links(),
+        state = {"name": name, "position": position, "after": a.after(), "photo": a.photo(), "bio": a.bio(), "links": a.links(),
                  "teaching": a.teaching(), **{key: a.text(key) for key in TEXT_FIELDS}}
         return state, a.errors, a.warnings
 
@@ -337,7 +354,10 @@ class AddMember:
             change.warnings.append(f"{s['name']} is also listed under Former members: ask a maintainer to remove that "
                                    "entry if they should no longer appear there.")
         members = all_members()
-        orders = place(members, slug, s["position"])
+        if s["after"] not in (None, TOP_OPTION) and s["after"] not in {m[0] for m in members}:
+            change.errors.append("The member chosen in **Show after** is no longer on the site: choose again.")
+            return change
+        orders = place(members, slug, s["position"], s["after"])
         words = s["name"].split()
         fm = CommentedMap()
         fm["layout"] = "page"
@@ -376,9 +396,12 @@ class EditMember:
 
     def prepare(self, body):
         a = Answers(body, allow_remove=True)
-        state = {"slug": member_slug(a.raw("member"), a.errors), "position": a.position(), "photo": a.photo(),
+        state = {"slug": member_slug(a.raw("member"), a.errors), "position": a.position(), "after": a.after(),
+                 "photo": a.photo(),
                  "bio": a.bio(), "links": a.links(), "teaching": a.teaching(),
                  **{key: a.text(key) for key in TEXT_FIELDS}}
+        if state["after"] and state["after"] == state["slug"]:
+            a.errors.append("**Show after**: choose another member (or At the top), not the member being edited.")
         if not a.errors and not any(state[key] for key in state if key != "slug"):
             a.errors.append("Nothing to change: fill in at least one field.")
         return state, a.errors, a.warnings
@@ -394,13 +417,20 @@ class EditMember:
         change.title = f"Edit member: {fm.get('name', s['slug'])}"
         changed = []
         members = all_members()
-        if s["position"] and s["position"] != fm.get("position"):
+        new_position = s["position"] and s["position"] != fm.get("position")
+        if new_position:
             changed.append("position")
             fm["position"] = s["position"]
-            orders = place(members, s["slug"], s["position"])
-            if orders[s["slug"]] != fm.get("order"):
+        if new_position or s["after"]:
+            if s["after"] not in (None, TOP_OPTION) and s["after"] not in {m[0] for m in members}:
+                change.errors.append("The member chosen in **Show after** is no longer on the site: choose again.")
+                return change
+            orders = place(members, s["slug"], fm.get("position"), s["after"])
+            moved = reorder_files(members, orders, s["slug"])
+            if orders[s["slug"]] != fm.get("order") or moved:
                 fm["order"] = orders[s["slug"]]
-            change.files.update(reorder_files(members, orders, s["slug"]))
+                changed.append("Team page order")
+            change.files.update(moved)
         for key in TEXT_FIELDS:
             if s[key] == REMOVE and key in fm:
                 del fm[key]
@@ -499,4 +529,50 @@ class FormerMember:
                           + (f" and `{fm['image']}`" if ROOT / str(fm.get("image")) in change.files else "")
                           + f"; adds to `_data/past_members.yml`:\n\n```yaml\n{entry.strip()}\n```\n\n"
                           f"The old address /people/{s['slug']}/ will open the Team page.")
+        return change
+
+
+class ReorderMembers:
+    name, label, key_field = "Reorder the Team page", REORDER_LABEL, MEMBER_FIELDS["order"]
+
+    def prepare(self, body):
+        sections = issue_sections(body)
+        errors = []
+        names = []
+        for line in sections.get(MEMBER_FIELDS["order"], "").splitlines():
+            line = re.sub(r"^\s*(?:[-*•]|\d+[.)])?\s*", "", line).strip()
+            if line:
+                names.append(re.sub(r"\s+", " ", line))
+        if not names:
+            errors.append("The **Team page order** is empty: list the members, one name per line.")
+        return names, errors, []
+
+    def build(self, names):
+        change = Change(title="Reorder the Team page", url_path="/people/")
+        members = all_members()
+        by_name = {str(fm.get("name") or fm.get("title")).lower(): (slug, path, fm, body)
+                   for slug, path, fm, body in members}
+        seen, orders = set(), {}
+        for name in names:
+            member = by_name.get(name.lower())
+            if member is None:
+                change.errors.append(f"\"{name}\" is not a current member (check the spelling).")
+            elif member[0] in seen:
+                change.errors.append(f"{name} is listed twice.")
+            else:
+                seen.add(member[0])
+                orders[member[0]] = len(orders) + 1
+        missing = [str(fm.get("name")) for slug, _path, fm, _body in members if slug not in seen]
+        if missing:
+            change.errors.append("Every current member must be in the list. Missing: " + ", ".join(missing) + ".")
+        if change.errors:
+            return change
+        if [m[0] for m in members] == list(orders):
+            change.errors.append("This is already the order of the Team page: nothing to change.")
+            return change
+        change.files = reorder_files(members, orders, skip=None)
+        if not change.files:
+            change.errors.append("This is already the order of the Team page: nothing to change.")
+            return change
+        change.summary = "New order:\n\n" + "\n".join(f"{i}. {name}" for i, name in enumerate(names, 1))
         return change

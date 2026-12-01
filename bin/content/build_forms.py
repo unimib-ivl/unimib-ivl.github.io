@@ -13,6 +13,7 @@ import re
 import yaml
 
 from site_options import (ADD_MEMBER_LABEL, CONFIRM_OPTION, EDIT_MEMBER_LABEL, FORMER_MEMBER_LABEL, FORMS_DIR,
+                          REORDER_LABEL, TOP_OPTION,
                           LINK_TYPES, MEMBER_FIELDS, PAPER_FIELDS, PAPER_LABEL, POSITIONS, PREPRINT_OPTION,
                           member_options, project_options, topic_options)
 
@@ -197,6 +198,21 @@ def profile_fields(editing):
             },
             **({} if editing else {"validations": {"required": True}}),
         },
+        {
+            "type": "dropdown",
+            "id": "after",
+            "attributes": {
+                "label": MEMBER_FIELDS["after"],
+                "description": (
+                    ("To move the member on the Team page: the member to show them after. Leave empty to keep their "
+                     "place (with a new position, they go after the others of that position)." if editing else
+                     "Where the member appears on the Team page. Leave empty to show them after the others of the "
+                     "same position.")
+                    + " To rearrange several people, use the Reorder the Team page form."
+                ),
+                "options": [TOP_OPTION] + [label for label, _ in member_options()],
+            },
+        },
         text_input("email", "Work email address." + keep, "name.surname@unimib.it"),
         text_input("office", "Office." + keep, "Building U14, Room 1038"),
         text_input("phone", "Office phone." + keep, "+39 02 6448 7893"),
@@ -327,11 +343,36 @@ def former_member_form():
     }
 
 
+def reorder_form():
+    return {
+        "name": "Reorder the Team page",
+        "description": "Change the order in which members appear on the Team page.",
+        "title": "Reorder the Team page",
+        "labels": [REORDER_LABEL],
+        "body": [
+            {"type": "markdown", "attributes": {"value": "The box below lists the members in their current order. "
+                                                          "Move the names (cut and paste whole lines) into the order "
+                                                          "you want, then click **Create**. " + PUBLISH_NOTE}},
+            {
+                "type": "textarea",
+                "id": "order",
+                "attributes": {
+                    "label": MEMBER_FIELDS["order"],
+                    "description": "One name per line, top to bottom. Every current member must appear once.",
+                    "value": "\n".join(label for label, _ in member_options()),
+                },
+                "validations": {"required": True},
+            },
+        ],
+    }
+
+
 FORMS = {
     "add-paper.yml": add_paper_form,
     "add-member.yml": add_member_form,
     "edit-member.yml": edit_member_form,
     "former-member.yml": former_member_form,
+    "reorder-members.yml": reorder_form,
 }
 
 

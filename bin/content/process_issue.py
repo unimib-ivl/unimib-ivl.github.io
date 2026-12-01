@@ -13,9 +13,9 @@ from pathlib import Path
 
 from add_paper import PaperForm
 from common import GitHub, process
-from members import AddMember, EditMember, FormerMember
+from members import AddMember, EditMember, FormerMember, ReorderMembers
 
-HANDLERS = [PaperForm(), AddMember(), EditMember(), FormerMember()]
+HANDLERS = [PaperForm(), AddMember(), EditMember(), FormerMember(), ReorderMembers()]
 
 
 def main():

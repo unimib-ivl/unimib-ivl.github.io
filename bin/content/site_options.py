@@ -40,11 +40,14 @@ REDIRECTS = ROOT / "_data" / "redirects.yml"
 
 # Member forms. Each form has one field whose label no other form uses: the bot recognises the form by it.
 ADD_MEMBER_LABEL, EDIT_MEMBER_LABEL, FORMER_MEMBER_LABEL = "add-member", "edit-member", "former-member"
+REORDER_LABEL = "reorder-members"
 MEMBER_FIELDS = {
     "name": "Full name",              # add form only
     "member": "Member to edit",       # edit form only
     "leaving": "Member who left",     # former-member form only
+    "order": "Team page order",       # reorder form only
     "position": "Position",
+    "after": "Show after",
     "email": "Email",
     "office": "Office",
     "phone": "Phone",
@@ -55,6 +58,7 @@ MEMBER_FIELDS = {
     "period": "Period",
     "confirm": "Confirmation",
 }
+TOP_OPTION = "At the top"  # first choice of the "Show after" dropdown
 CONFIRM_OPTION = "Remove this member's page from the site and list them under Former members"
 # Positions, highest first: the Team page lists members in this order (then by seniority, i.e. who came first).
 POSITIONS = [

@@ -44,6 +44,24 @@ body:
     - Research Fellow
     - PhD Student
     - Research Assistant
+- type: dropdown
+  id: after
+  attributes:
+    label: Show after
+    description: 'To move the member on the Team page: the member to show them after. Leave empty to keep their place (with
+      a new position, they go after the others of that position). To rearrange several people, use the Reorder the Team page
+      form.'
+    options:
+    - At the top
+    - Raimondo Schettini
+    - Simone Bianco
+    - Gianluigi Ciocca
+    - Marco Buzzelli
+    - Claudio Rota
+    - Luca Cogo
+    - Matteo Kolyszko
+    - Gabriele Canesi
+    - Gabriele Maggi
 - type: input
   id: email
   attributes:

@@ -37,6 +37,23 @@ body:
     - Research Assistant
   validations:
     required: true
+- type: dropdown
+  id: after
+  attributes:
+    label: Show after
+    description: Where the member appears on the Team page. Leave empty to show them after the others of the same position.
+      To rearrange several people, use the Reorder the Team page form.
+    options:
+    - At the top
+    - Raimondo Schettini
+    - Simone Bianco
+    - Gianluigi Ciocca
+    - Marco Buzzelli
+    - Claudio Rota
+    - Luca Cogo
+    - Matteo Kolyszko
+    - Gabriele Canesi
+    - Gabriele Maggi
 - type: input
   id: email
   attributes:

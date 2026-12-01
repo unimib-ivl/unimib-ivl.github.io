@@ -30,6 +30,10 @@ Lab members can change the site without editing files: on GitHub, **Issues → N
 | Add a member                     | `add-member.yml`    | new Team page profile: position, contacts, photo, bio, links, teaching          |
 | Edit a member                    | `edit-member.yml`   | changes only the fields filled in; `-` removes a field                          |
 | Move a member to Former members  | `former-member.yml` | removes the profile, adds the person to Former members, redirects the old page  |
+| Reorder the Team page            | `reorder-members.yml` | the members' order: a pre-filled list of names, rearranged by moving lines   |
+
+Team page order (`order` in `_people/*.md`): a new member goes after the others of the same or a higher position, unless
+**Show after** (Add and Edit forms) names the member to follow; the Reorder form sets the whole order at once.
 
 A bot (`.github/workflows/content-forms.yml`, running `bin/content/process_issue.py`) checks the submission and replies
 on the issue. Submissions from owners, members of the GitHub organization and collaborators are committed to `main` and
