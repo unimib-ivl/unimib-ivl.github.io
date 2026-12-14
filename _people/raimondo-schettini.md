@@ -7,7 +7,7 @@ position: Full Professor and Lab Director
 order: 1
 image: assets/img/ivl/people/raimondo-schettini.png
 email: schettini@disco.unimib.it
-office: Building U14, Room 2061
+office: Building U14, Room 2059
 phone: +39 02 6448 7840
 links:
   - title: LinkedIn

@@ -7,7 +7,7 @@ position: Postdoctoral Fellow
 order: 6
 image: assets/img/ivl/people/claudio-rota.png
 email: claudio.rota@unimib.it
-office: Building U14, Room 1038
+office: Building U14, Room 1048
 phone: +39 02 6448 7893
 links:
   - title: LinkedIn

@@ -7,6 +7,7 @@ position: PhD Student
 order: 8
 image: assets/img/ivl/people/matteo-kolyszko.jpg
 email: m.kolyszko@campus.unimib.it
+office: Building U14, Room 1048
 links:
   - title: LinkedIn
     url: https://www.linkedin.com/in/matteo-kolyszko-968079206/
