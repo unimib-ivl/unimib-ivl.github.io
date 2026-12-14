@@ -8,7 +8,7 @@ order: 7
 image: assets/img/ivl/people/luca-cogo.png
 email: luca.cogo@unimib.it
 office: Building U14, Room 1048
-phone: +39 02 6448 7893
+phone: +39 02 6448 7871
 links:
   - title: GitHub
     url: https://github.com/LucaCogo

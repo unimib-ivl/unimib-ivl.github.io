@@ -8,6 +8,7 @@ order: 8
 image: assets/img/ivl/people/matteo-kolyszko.jpg
 email: matteo.kolyszko@unimib.it
 office: Building U14, Room 1048
+phone: +39 02 6448 7871
 links:
   - title: LinkedIn
     url: https://www.linkedin.com/in/matteo-kolyszko-968079206/

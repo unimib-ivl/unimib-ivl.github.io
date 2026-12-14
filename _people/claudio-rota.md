@@ -8,7 +8,7 @@ order: 6
 image: assets/img/ivl/people/claudio-rota.png
 email: claudio.rota@unimib.it
 office: Building U14, Room 1048
-phone: +39 02 6448 7893
+phone: +39 02 6448 7871
 links:
   - title: LinkedIn
     url: https://www.linkedin.com/in/claudio-rota-19a119a4/
