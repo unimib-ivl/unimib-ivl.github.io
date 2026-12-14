@@ -6,7 +6,7 @@ initials: LC
 position: PhD Student
 order: 7
 image: assets/img/ivl/people/luca-cogo.png
-email: l.cogo@campus.unimib.it
+email: luca.cogo@unimib.it
 office: Building U14, Room 1048
 phone: +39 02 6448 7893
 links:
