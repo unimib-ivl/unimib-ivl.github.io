@@ -14,7 +14,7 @@ footer_text: >
   Department of Informatics, Systems and Communication, University of Milano-Bicocca.
 keywords: computer vision, color imaging, machine learning, multimodal AI, intelligent sensors # add your own keywords or leave empty
 lang: en # the language of your site (for example: en, fr, cn, ru, etc.)
-icon: ivl/ivl-icon.svg # the emoji used as the favicon (alternatively, provide image name in /assets/img/)
+icon: ivl/branding/ivl-logo/hexagon_color.svg # the emoji used as the favicon (alternatively, provide image name in /assets/img/)
 
 url: https://ivl-demo.netlify.app # the base hostname & protocol for your site
 baseurl: "" # the subpath of your site, e.g. /blog/. Leave blank for root

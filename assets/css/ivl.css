@@ -1,17 +1,17 @@
 /* ==========================================================================
    Imaging and Vision Laboratory — site styles
-   Visual language: logo blue-violet (#18147f) + high-contrast neutrals, tight grotesque
+   Visual language: logo deep blue (#004263) + high-contrast neutrals, tight grotesque
    headings, uppercase pill buttons, "node line" dividers and dark bands.
    Loaded on every page from _includes/header.liquid.
    ========================================================================== */
 
 :root {
-  /* accent: the blue-violet of the lab logo lettering */
-  --ivl-navy: #18147f;
-  --ivl-navy-dark: #0f0c58;
-  --ivl-navy-light: #2c27a3;
-  --ivl-blue: #4b47c9;
-  --ivl-sky: #ecebf8;
+  /* accent: the deep blue of the lab logo lettering */
+  --ivl-navy: #004263;
+  --ivl-navy-dark: #002c42;
+  --ivl-navy-light: #0b5c84;
+  --ivl-blue: #1276a1;
+  --ivl-sky: #e9f2f7;
   --ivl-ink: #141619;
   --ivl-text: #2a2e35;
   --ivl-muted: #5f6672;
@@ -300,9 +300,9 @@ html[data-theme="dark"] {
 }
 
 .ivl-brand-logo {
-  aspect-ratio: 967 / 552;
+  aspect-ratio: 2034 / 520;
   display: block;
-  height: 68px;
+  height: 60px;
   width: auto;
 }
 
@@ -525,7 +525,7 @@ html[data-theme="dark"] {
 /* Hero */
 .ivl-hero {
   background:
-    radial-gradient(circle, rgba(24, 20, 127, 0.13) 1px, transparent 1.6px) 0 0 / 26px 26px,
+    radial-gradient(circle, rgba(0, 66, 99, 0.13) 1px, transparent 1.6px) 0 0 / 26px 26px,
     var(--ivl-bg);
   position: relative;
 }
@@ -600,7 +600,7 @@ html[data-theme="dark"] {
 .ivl-hero-art {
   aspect-ratio: 770 / 728;
   display: block;
-  filter: drop-shadow(0 30px 50px rgba(24, 20, 127, 0.12));
+  filter: drop-shadow(0 30px 50px rgba(0, 66, 99, 0.12));
   height: auto;
   width: 100%;
 }
@@ -755,7 +755,7 @@ html[data-theme="dark"] {
 }
 
 .ivl-marquee + .ivl-marquee {
-  border-top: 1px solid rgba(24, 20, 127, 0.1);
+  border-top: 1px solid rgba(0, 66, 99, 0.1);
 }
 
 /* group name above its band, aligned with the page content */
@@ -968,7 +968,7 @@ html[data-theme="dark"] {
 
 .pub-search input:focus {
   border-color: var(--ivl-navy);
-  box-shadow: 0 0 0 4px rgba(24, 20, 127, 0.1);
+  box-shadow: 0 0 0 4px rgba(0, 66, 99, 0.1);
   outline: 0;
 }
 
@@ -1137,7 +1137,7 @@ html[data-theme="dark"] {
 .pub-ms-button:focus-visible,
 .pub-ms-button[aria-expanded="true"] {
   border-color: var(--ivl-navy);
-  box-shadow: 0 0 0 3px rgba(24, 20, 127, 0.12);
+  box-shadow: 0 0 0 3px rgba(0, 66, 99, 0.12);
   outline: 0;
 }
 
@@ -1471,7 +1471,7 @@ html[data-theme="dark"] {
 .pub-fb {
   --pt-ink: var(--ivl-navy);
   --pt-accent: var(--ivl-blue);
-  --pt-soft: #cfcdf0;
+  --pt-soft: #c8deea;
   --pt-paper: #fff;
   aspect-ratio: 16 / 10;
   background: #fff;
@@ -2517,20 +2517,16 @@ body:has(.ivl-home) .ivl-footer {
   flex: 1;
 }
 
-.ivl-footer-brand img {
-  filter: brightness(0) invert(1);
-  height: 55px;
-  width: 96px;
+.ivl-footer-brand {
+  display: inline-block;
+  margin: 0 0 1.5rem;
 }
 
-.ivl-footer-name {
-  color: #fff;
-  font-family: var(--ivl-font-display);
-  font-size: 1.65rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.12;
-  margin: 1.75rem 0 1.5rem;
+.ivl-footer-brand img {
+  display: block;
+  height: 64px;
+  max-width: 100%;
+  width: auto;
 }
 
 .ivl-footer-org {
@@ -2689,7 +2685,7 @@ body:has(.ivl-home) .ivl-footer {
 
 .ivl-not-found::before {
   background-image:
-    linear-gradient(rgba(24, 20, 127, 0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(24, 20, 127, 0.055) 1px, transparent 1px);
+    linear-gradient(rgba(0, 66, 99, 0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 66, 99, 0.055) 1px, transparent 1px);
   background-size: 42px 42px;
   content: "";
   inset: 0 0 0 55%;
@@ -2728,7 +2724,7 @@ body:has(.ivl-home) .ivl-footer {
     ),
     var(--ivl-navy);
   border-radius: 50%;
-  box-shadow: 0 28px 65px rgba(24, 20, 127, 0.22);
+  box-shadow: 0 28px 65px rgba(0, 66, 99, 0.22);
   display: flex;
   justify-content: center;
   max-width: 390px;

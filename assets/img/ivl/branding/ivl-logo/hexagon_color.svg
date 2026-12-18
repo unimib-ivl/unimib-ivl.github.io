@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -200 400 400" width="520" height="520">
+  <defs>
+    
+    
+    <clipPath id="hex-clip">
+      <path d="M 10,-194.22650
+               L 163.20508,-105.77350
+               A 13,13 0 0,1 173.20508,-88.45299
+               L 173.20508,88.45299
+               A 13,13 0 0,1 163.20508,105.77350
+               L 10,194.22650
+               A 13,13 0 0,1 -10,194.22650
+               L -163.20508,105.77350
+               A 13,13 0 0,1 -173.20508,88.45299
+               L -173.20508,-88.45299
+               A 13,13 0 0,1 -163.20508,-105.77350
+               L -10,-194.22650
+               A 13,13 0 0,1 10,-194.22650
+               Z" />
+    </clipPath>
+
+    
+    <path id="rt-base" d="M 0,-200 A 346.41016,346.41016 0 0,1 173.20508,100 A 346.41016,346.41016 0 0,1 -173.20508,100 A 346.41016,346.41016 0 0,1 0,-200 Z" />
+
+    
+    
+    <clipPath id="rt1-clip">
+      <use href="#rt-base" />
+    </clipPath>
+
+    
+    <clipPath id="rt3-clip">
+      <use href="#rt-base" transform="scale(0.53589838)" />
+    </clipPath>
+
+    
+    <clipPath id="rt4-clip">
+      <use href="#rt-base" transform="rotate(180) scale(0.39230485)" />
+    </clipPath>
+
+    
+    <g id="sectors-dark">
+      <polygon points="0,0 0,-200 173.20508,-100" fill="#8d9e4c" />   
+      <polygon points="0,0 173.20508,-100 173.20508,100" fill="#f7a411" /> 
+      <polygon points="0,0 173.20508,100 0,200" fill="#dc4735" />    
+      <polygon points="0,0 0,200 -173.20508,100" fill="#b83574" />   
+      <polygon points="0,0 -173.20508,100 -173.20508,-100" fill="#5f5095" /> 
+      <polygon points="0,0 -173.20508,-100 0,-200" fill="#138cab" /> 
+    </g>
+
+    
+    <g id="sectors-light">
+      <polygon points="0,0 0,-200 173.20508,-100" fill="#b8c583" />
+      <polygon points="0,0 173.20508,-100 173.20508,100" fill="#fec764" />
+      <polygon points="0,0 173.20508,100 0,200" fill="#f88e83" />
+      <polygon points="0,0 0,200 -173.20508,100" fill="#dd85bd" />
+      <polygon points="0,0 -173.20508,100 -173.20508,-100" fill="#8e87c2" />
+      <polygon points="0,0 -173.20508,-100 0,-200" fill="#74c5d4" />
+    </g>
+  </defs>
+
+  <g clip-path="url(#hex-clip)">
+    
+    <use href="#sectors-dark" />
+
+    
+    <g clip-path="url(#rt1-clip)">
+      <use href="#sectors-light" />
+    </g>
+
+    
+    <use href="#rt-base" transform="rotate(180) scale(0.73205081)" fill="#f2f2f2" />
+
+    
+    <g clip-path="url(#rt3-clip)">
+      <use href="#sectors-dark" />
+    </g>
+
+    
+    <g clip-path="url(#rt4-clip)">
+      <use href="#sectors-light" />
+    </g>
+
+    
+    <use href="#rt-base" transform="scale(0.28718708)" fill="#000000" />
+  </g>
+</svg>
